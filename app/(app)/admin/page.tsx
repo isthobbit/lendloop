@@ -227,7 +227,7 @@ function Loans() {
                   <td>{l.ownerFirstName} → {l.borrowerFirstName}</td>
                   <td className="small">{fmtDate(l.startDate)} – {fmtDate(l.endDate)}</td>
                   <td><StatusPill status={l.status} overdue={l.isOverdue} /></td>
-                  <td className="small muted">{l.lastAutomation ? activityLabel(l.lastAutomation.kind, l.lastAutomation.at) : "-"}</td>
+                  <td className="small muted">{l.lastAutomation ? activityLabel(l.lastAutomation) : "-"}</td>
                 </tr>
               ))}
             </tbody>

@@ -21,7 +21,7 @@ async function recentActivity(ctx: QueryCtx, loanId: Id<"loans">) {
     .withIndex("by_loan", (q) => q.eq("loanId", loanId))
     .order("desc")
     .take(3);
-  return events.map((e) => ({ kind: e.kind, channel: e.channel, at: e.at }));
+  return events.map((e) => ({ kind: e.kind, eventType: e.eventType, channel: e.channel, at: e.at }));
 }
 
 function shapeLoan(l: Doc<"loans">, today: string) {

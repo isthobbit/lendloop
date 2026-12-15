@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 /**
@@ -6,6 +7,8 @@ import { defineConfig } from "vitest/config";
  * The signing/interop unit tests in tests/*.test.ts use node:test instead.
  */
 export default defineConfig({
+  // Same "@/" alias as tsconfig.json.
+  resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)).replace(/[\\/]$/, "") } },
   test: {
     include: ["tests/convex/**/*.test.ts"],
     environment: "edge-runtime",

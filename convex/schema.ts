@@ -117,6 +117,8 @@ export default defineSchema({
       v.literal("reminder_sent"),
       v.literal("reminder_failed"),
     ),
+    // For notification_sent: which loan event it was about, copied from the outbox row.
+    eventType: v.optional(v.string()),
     channel: v.string(),
     executionId: v.optional(v.string()),
     at: v.number(),

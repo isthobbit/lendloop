@@ -143,7 +143,7 @@ export const allLoans = query({
           startDate: l.startDate,
           endDate: l.endDate,
           isOverdue: l.status === "approved" && l.endDate < today,
-          lastAutomation: events[0] ? { kind: events[0].kind, at: events[0].at } : null,
+          lastAutomation: events[0] ? { kind: events[0].kind, eventType: events[0].eventType, at: events[0].at } : null,
         };
       }),
     );

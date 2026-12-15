@@ -44,6 +44,16 @@ const ACTIVITY_LABEL: Record<string, string> = {
   reminder_failed: "Reminder failed",
 };
 
-export function activityLabel(kind: string, at: number): string {
-  return `${ACTIVITY_LABEL[kind] ?? kind} ${timeAgo(at)}`;
+/** Who was notified and why, so two notifications on one loan don't look like a duplicate. */
+const NOTIFICATION_LABEL: Record<string, string> = {
+  "loan.requested": "Lender notified: new request",
+  "loan.approved": "Borrower notified: request approved",
+  "loan.declined": "Borrower notified: request declined",
+  "loan.cancelled": "Lender notified: request cancelled",
+  "loan.returned": "Borrower notified: tool returned",
+};
+
+export function activityLabel(a: { kind: string; eventType?: string; at: number }): string {
+  const specific = a.kind === "notification_sent" && a.eventType ? NOTIFICATION_LABEL[a.eventType] : undefined;
+  return `${specific ?? ACTIVITY_LABEL[a.kind] ?? a.kind} · ${timeAgo(a.at)}`;
 }

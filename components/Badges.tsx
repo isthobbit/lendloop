@@ -32,13 +32,13 @@ export function TrustedBadge() {
   );
 }
 
-export function Activity({ items }: { items: { kind: string; at: number }[] }) {
+export function Activity({ items }: { items: { kind: string; eventType?: string; at: number }[] }) {
   if (items.length === 0) return null;
   return (
     <div className="stack" style={{ gap: "0.15rem" }}>
       {items.map((a, i) => (
         <span key={i} className="activity">
-          {activityLabel(a.kind, a.at)}
+          {activityLabel(a)}
         </span>
       ))}
     </div>

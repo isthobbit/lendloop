@@ -4,7 +4,9 @@
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
+import { sha256Hex } from "../../convex/lib/sha256";
 import { parseKeyRing, signRequest } from "../../convex/lib/signing";
+import { activityLabel } from "../../lib/format";
 import { cast, expectCode, newBackend, NOW, signIn, type Backend } from "./setup";
 
 const N2C = `n2c-test:${"k".repeat(48)}`;
@@ -185,4 +187,38 @@ test("cast sanity: the standard fixture can't be borrowed twice by the same user
     bob.mutation(api.loans.request, { toolId: drill, startDate: "2026-12-10", endDate: "2026-12-11" }),
     "INVALID",
   );
+});
+
+describe("loan activity says who was notified and why", () => {
+  test("a request and its approval show as two distinct entries; a retry adds nothing", async () => {
+    const { t, alice, bob, request } = await cast();
+    await alice.mutation(api.loans.decide, { loanId: request, decision: "approve" });
+
+    // Give each queued event a known ticket, then write back the way n8n does.
+    const rows = await t.run((ctx) => ctx.db.query("outbox").collect());
+    expect(rows.map((r) => r.type)).toEqual(["loan.requested", "loan.approved"]);
+    for (const [i, row] of rows.entries()) {
+      const ticket = String(i + 1).repeat(64);
+      await t.mutation(internal.outbox.attachTicket, {
+        outboxId: row._id,
+        ticketHash: sha256Hex(ticket),
+        expiresAt: Date.now() + 60_000,
+      });
+      const events = [{ kind: "notification_sent", loanId: request, ticket, channel: "mock" }];
+      const first = await n8nCall(t, "/n8n/automation-events", { events });
+      expect(first.json.results[0].status).toBe("recorded");
+      const retry = await n8nCall(t, "/n8n/automation-events", { events });
+      expect(retry.json.results[0].status).toBe("duplicate");
+    }
+
+    const [loan] = await bob.query(api.loans.myRequests, {});
+    expect(loan.activity.map((a) => activityLabel(a)).sort()).toEqual([
+      "Borrower notified: request approved · just now",
+      "Lender notified: new request · just now",
+    ]);
+  });
+
+  test("entries recorded before event types were stored keep the generic label", () => {
+    expect(activityLabel({ kind: "notification_sent", at: Date.now() })).toBe("Notification sent · just now");
+  });
 });

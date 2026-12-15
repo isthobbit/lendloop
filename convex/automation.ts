@@ -162,6 +162,7 @@ export const recordEvent = internalMutation({
 
     let key: string;
     let outboxId: string | undefined;
+    let eventType: string | undefined;
     if (!a.ticket || !/^[0-9a-f]{64}$/.test(a.ticket)) return { status: "rejected" as const, reason: "ticket_required" };
     if (a.kind === "notification_sent") {
       const row = await ctx.db
@@ -171,6 +172,7 @@ export const recordEvent = internalMutation({
       if (!row || row.loanId !== a.loanId) return { status: "rejected" as const, reason: "bad_ticket" };
       key = `notify:${row._id}`;
       outboxId = row._id;
+      eventType = row.type;
       // Allow a grace period past expiry so a slow-but-successful send can still be recorded once.
       if (!row.ticketConsumedAt && (row.ticketExpiresAt ?? 0) + TICKET_TTL_MS < Date.now())
         return { status: "rejected" as const, reason: "ticket_expired" };
@@ -200,6 +202,7 @@ export const recordEvent = internalMutation({
       idempotencyKey: key,
       loanId: a.loanId,
       kind: a.kind,
+      eventType,
       channel,
       executionId,
       at: Date.now(),

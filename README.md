@@ -98,7 +98,7 @@ sequenceDiagram
   N->>L: notification (email masked in logs)
   N->>C: POST /n8n/automation-events {notification_sent, ticket}  (signed)
   C->>C: consume ticket, record once (key = notify:eventId)
-  B->>C: (live query) "Notification sent 1 minute ago"
+  B->>C: (live query) "Lender notified: new request · 1 minute ago"
 ```
 
 ### Repository layout
@@ -182,7 +182,7 @@ Sign in once, then make yourself admin from the CLI. Only someone with deploy ac
 npx convex run admin:bootstrapAdmin '{"email":"you@example.com"}'
 ```
 
-**Try it.** Use two browsers or accounts. One lists a tool; the other requests it. Watch `docker compose logs -f n8n` for the masked notification, then see "Notification sent" appear on the loan. To test reminders without waiting until 08:00 UTC, open *Daily overdue reminders* in n8n and click **Run now (manual)**.
+**Try it.** Use two browsers or accounts. One lists a tool; the other requests it. Watch `docker compose logs -f n8n` for the masked notification, then see "Lender notified: new request" appear on the loan. To test reminders without waiting until 08:00 UTC, open *Daily overdue reminders* in n8n and click **Run now (manual)**.
 
 ---
 
