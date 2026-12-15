@@ -85,7 +85,10 @@ input, select, textarea {
 }
 textarea { resize: vertical; min-height: 70px; }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand-soft); border-color: var(--brand); }
-.form-grid { display: grid; gap: 0.8rem; grid-template-columns: 1fr 1fr; }
+/* minmax(0, …) lets columns shrink below an input's natural width instead of overflowing. */
+.form-grid { display: grid; gap: 0.8rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Inside a tool card: two columns when both dates fit, otherwise stacked. */
+.form-grid.in-card { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr)); }
 .form-grid .full { grid-column: 1 / -1; }
 
 .error { background: var(--danger-soft); color: var(--danger); padding: 0.5rem 0.75rem; border-radius: 8px; font-size: 0.88rem; }
@@ -106,6 +109,6 @@ td { padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--line); vertical-alig
 .tabs-note { margin-top: 3rem; }
 
 @media (max-width: 640px) {
-  .form-grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
   .topbar .container { height: auto; padding-top: 0.6rem; padding-bottom: 0.6rem; flex-wrap: wrap; gap: 0.5rem; }
 }

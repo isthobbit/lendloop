@@ -31,7 +31,7 @@ export function RequestForm({ toolId, onDone }: { toolId: Id<"tools">; onDone: (
 
   return (
     <form onSubmit={submit} className="stack" style={{ marginTop: "0.75rem" }}>
-      <div className="form-grid">
+      <div className="form-grid in-card">
         <div>
           <label htmlFor={`s-${toolId}`}>From</label>
           <input id={`s-${toolId}`} type="date" min={today} value={startDate} onChange={(e) => setStart(e.target.value)} required />
