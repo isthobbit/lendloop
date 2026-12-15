@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Activity, StatusPill, TrustedBadge } from "@/components/Badges";
 import type { Id } from "@/convex/_generated/dataModel";
-import { fmtDate } from "@/lib/format";
+import { fmtDate, timeAgo } from "@/lib/format";
 
 export type LoanRow = {
   _id: Id<"loans">;
@@ -13,6 +13,8 @@ export type LoanRow = {
   note?: string;
   isOverdue: boolean;
   isActive: boolean;
+  returnReportedAt?: number;
+  returnedAt?: number;
   toolName: string;
   counterpartFirstName: string;
   counterpartTrusted: boolean;
@@ -63,6 +65,13 @@ export function LoanTable({
               </td>
               <td>
                 <StatusPill status={r.status} overdue={r.isOverdue} />
+                {r.returnReportedAt && (
+                  <div className="small muted">
+                    Borrower reported return · {timeAgo(r.returnReportedAt)}
+                    {r.status === "approved" && <div>Awaiting lender&apos;s confirmation</div>}
+                  </div>
+                )}
+                {r.returnedAt && <div className="small muted">Lender confirmed return · {timeAgo(r.returnedAt)}</div>}
               </td>
               <td>
                 <Activity items={r.activity} />

@@ -4,12 +4,21 @@ import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { LoanTable } from "@/components/LoanTable";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { errorMessage } from "@/lib/format";
 
 export default function MyRequestsPage() {
   const rows = useQuery(api.loans.myRequests);
   const cancel = useMutation(api.loans.cancel);
+  const reportReturn = useMutation(api.loans.reportReturn);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<Id<"loans"> | null>(null);
+
+  function run(id: Id<"loans">, p: Promise<unknown>) {
+    setError(null);
+    setBusy(id);
+    p.catch((e) => setError(errorMessage(e))).finally(() => setBusy(null));
+  }
 
   return (
     <>
@@ -22,19 +31,22 @@ export default function MyRequestsPage() {
         rows={rows}
         counterpartLabel="Lender"
         empty="You haven't requested anything yet. Head to Browse."
-        actions={(r) =>
-          r.status === "pending" ? (
-            <button
-              className="btn small"
-              onClick={() => {
-                setError(null);
-                cancel({ loanId: r._id }).catch((e) => setError(errorMessage(e)));
-              }}
-            >
-              Cancel request
-            </button>
-          ) : null
-        }
+        actions={(r) => {
+          const disabled = busy === r._id;
+          if (r.status === "pending")
+            return (
+              <button className="btn small" disabled={disabled} onClick={() => run(r._id, cancel({ loanId: r._id }))}>
+                Cancel request
+              </button>
+            );
+          if (r.status === "approved" && r.isActive && !r.returnReportedAt)
+            return (
+              <button className="btn small" disabled={disabled} onClick={() => run(r._id, reportReturn({ loanId: r._id }))}>
+                I&apos;ve returned it
+              </button>
+            );
+          return null;
+        }}
       />
     </>
   );

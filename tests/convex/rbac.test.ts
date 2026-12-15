@@ -105,6 +105,49 @@ describe("mark returned: owner of the tool only", () => {
   });
 });
 
+describe("report a return: the borrower only, and only the lender closes the loan", () => {
+  test("the lender, an unrelated user, and an admin all get NOT_FOUND", async () => {
+    const { t, alice, eve, ada, request } = await cast();
+    await alice.mutation(api.loans.decide, { loanId: request, decision: "approve" });
+    vi.setSystemTime(new Date("2026-12-03T12:00:00Z"));
+    for (const caller of [alice, eve, ada]) {
+      await expectCode(caller.mutation(api.loans.reportReturn, { loanId: request }), "NOT_FOUND");
+    }
+    await expectCode(t.mutation(api.loans.reportReturn, { loanId: request }), "UNAUTHENTICATED");
+  });
+
+  test("a report is a claim: the loan stays open until the lender confirms, and both are audited", async () => {
+    const { t, alice, bob, ada, request } = await cast();
+    await expectCode(bob.mutation(api.loans.reportReturn, { loanId: request }), "INVALID"); // not approved
+    await alice.mutation(api.loans.decide, { loanId: request, decision: "approve" });
+    await expectCode(bob.mutation(api.loans.reportReturn, { loanId: request }), "INVALID"); // not started
+
+    vi.setSystemTime(new Date("2026-12-03T12:00:00Z"));
+    await bob.mutation(api.loans.reportReturn, { loanId: request });
+    await expectCode(bob.mutation(api.loans.reportReturn, { loanId: request }), "INVALID"); // once only
+    const [open] = await alice.query(api.loans.incoming, {});
+    expect(open).toMatchObject({ status: "approved", returnReportedAt: Date.now() });
+    const [tool] = await bob.query(api.tools.list, {});
+    expect(tool.availability).toBe("on_loan");
+
+    const events = await t.run((ctx) => ctx.db.query("outbox").collect());
+    const reported = events.filter((e) => e.type === "loan.return_reported");
+    expect(reported).toHaveLength(1);
+    const loanRow = await t.run((ctx) => ctx.db.get(request));
+    expect(reported[0].recipientId).toBe(loanRow!.ownerId);
+
+    await alice.mutation(api.loans.markReturned, { loanId: request });
+    const [closed] = await bob.query(api.loans.myRequests, {});
+    expect(closed.status).toBe("returned");
+    expect(closed.returnReportedAt).toBeDefined();
+    expect(closed.returnedAt).toBeDefined();
+    const actions = (await ada.query(api.admin.recentAudit, {})).map((a) => a.action);
+    expect(actions).toContain("loan.return_reported");
+    expect(actions).toContain("loan.returned");
+    expect((await ada.query(api.admin.verifyAuditChain, {})).ok).toBe(true);
+  });
+});
+
 describe("cancel a request: the borrower only", () => {
   test("the lender, an unrelated user, and an admin get NOT_FOUND; the borrower succeeds", async () => {
     const { alice, bob, eve, ada, request } = await cast();
@@ -223,6 +266,7 @@ describe("public API surface", () => {
         "loans.incoming",
         "loans.markReturned",
         "loans.myRequests",
+        "loans.reportReturn",
         "loans.request",
         "outbox.retryDead",
         "tools.create",

@@ -30,6 +30,7 @@ export const MAX_REMINDERS_PER_RUN = 100;
  */
 async function dueForReminder(ctx: QueryCtx, loan: Doc<"loans">, today: string): Promise<boolean> {
   if (loan.status !== "approved" || loan.endDate >= today) return false;
+  if (loan.returnReportedAt) return false; // the borrower says it's back; it's the lender's turn to confirm
   const already = await ctx.db
     .query("automationEvents")
     .withIndex("by_key", (q) => q.eq("idempotencyKey", `reminder_sent:${loan._id}:${today}`))

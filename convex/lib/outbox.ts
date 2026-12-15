@@ -7,6 +7,7 @@ export type LoanEventType =
   | "loan.approved"
   | "loan.declined"
   | "loan.cancelled"
+  | "loan.return_reported"
   | "loan.returned";
 
 /**

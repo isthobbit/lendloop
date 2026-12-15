@@ -50,6 +50,7 @@ const NOTIFICATION_LABEL: Record<string, string> = {
   "loan.approved": "Borrower notified: request approved",
   "loan.declined": "Borrower notified: request declined",
   "loan.cancelled": "Lender notified: request cancelled",
+  "loan.return_reported": "Lender notified: borrower reported return",
   "loan.returned": "Borrower notified: tool returned",
 };
 

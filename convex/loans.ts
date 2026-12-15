@@ -32,6 +32,8 @@ function shapeLoan(l: Doc<"loans">, today: string) {
     endDate: l.endDate,
     note: l.note,
     createdAt: l.createdAt,
+    returnReportedAt: l.returnReportedAt,
+    returnedAt: l.returnedAt,
     isOverdue: l.status === "approved" && l.endDate < today,
     isActive: l.status === "approved" && l.startDate <= today,
   };
@@ -149,6 +151,26 @@ export const cancel = mutation({
     await ctx.db.patch(loanId, { status: "cancelled", decidedAt: Date.now() });
     await enqueueLoanEvent(ctx, { type: "loan.cancelled", loanId, recipientId: loan.ownerId });
     await appendAudit(ctx, { actor: me, action: "loan.cancelled", targetType: "loan", targetId: loanId });
+  },
+});
+
+/**
+ * Borrower says they gave the tool back. This is a claim, not a status change:
+ * the loan stays open and the tool stays unavailable until the lender confirms
+ * with markReturned. It notifies the lender and pauses overdue reminders.
+ */
+export const reportReturn = mutation({
+  args: { loanId: v.id("loans") },
+  handler: async (ctx, { loanId }) => {
+    const me = await requireUser(ctx);
+    const loan = await ctx.db.get(loanId);
+    if (!loan || loan.borrowerId !== me._id) notFound("Loan");
+    if (loan.status !== "approved") invalid("Only approved loans can be returned.");
+    if (loan.startDate > todayUtc()) invalid("This loan hasn't started yet.");
+    if (loan.returnReportedAt) invalid("You've already reported this return.");
+    await ctx.db.patch(loanId, { returnReportedAt: Date.now() });
+    await enqueueLoanEvent(ctx, { type: "loan.return_reported", loanId, recipientId: loan.ownerId });
+    await appendAudit(ctx, { actor: me, action: "loan.return_reported", targetType: "loan", targetId: loanId });
   },
 });
 

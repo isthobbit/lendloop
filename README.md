@@ -221,6 +221,7 @@ Authorization runs **inside every Convex function**. The UI only hides buttons a
 | Edit or delete a listing | | own only | own only | `tools.update/remove` |
 | Request to borrow | | ✅, not own tool | ✅ | `loans.request` |
 | Approve, decline or mark returned | | own tools only | **own tools only** | `loans.decide/markReturned` |
+| Report a return (a claim; the lender still confirms) | | own loans, as borrower | own loans, as borrower | `loans.reportReturn` |
 | Cancel a request | | own requests | own requests | `loans.cancel` |
 | Remove **any** listing (reason required, audited) | | | ✅ | `admin.removeListing` → `requireAdmin` |
 | View all loans | | | ✅ | `admin.allLoans` |
@@ -230,6 +231,7 @@ Authorization runs **inside every Convex function**. The UI only hides buttons a
 Design choices:
 
 - **Separation of duties.** Admins moderate content but can't approve or decline loans on someone else's tools. A moderator has no reason to lend out other people's property.
+- **Both sides confirm a return.** The borrower's "I've returned it" records a claim, notifies the lender and stops overdue reminders, but the loan stays open and the tool unavailable until the lender confirms. Otherwise a borrower could close a loan and keep the tool. Both steps go in the audit log, which records who said what and when; it doesn't prove the tool changed hands. The cost: a false report silences reminders, though the lender is told at once and the loan still shows as overdue.
 - **Same error for "doesn't exist" and "not yours".** Both return `NOT_FOUND`, so ids can't be probed.
 - **No route to admin from the browser.** Admins are created by an internal function that only someone with deploy access can run.
 - **Concurrency.** Convex mutations are serializable. Overlap checks, rate limits and audit-chain appends can't be bypassed by sending requests in parallel.
@@ -312,7 +314,7 @@ Requests more than 5 minutes off are rejected. Each nonce is accepted once: Conv
 
 ```bash
 npm run typecheck && npx tsc -p convex --noEmit   # app + Convex functions
-npm test                # 13 unit tests + 26 Convex function tests
+npm test                # 13 unit tests + 31 Convex function tests
 npm run secrets:check   # repo + workflow exports
 N8N_BIN=$(npm root -g)/n8n/bin/n8n npm run test:e2e   # against a real n8n
 ```
@@ -323,6 +325,7 @@ N8N_BIN=$(npm root -g)/n8n/bin/n8n npm run test:e2e   # against a real n8n
   - Anonymous callers get `UNAUTHENTICATED`.
   - Users get `NOT_FOUND` on other people's listings and loans.
   - The borrower, an unrelated user *and an admin* can't approve, decline or mark returned on someone else's tool (separation of duties).
+  - Only the borrower can report a return, and that alone doesn't close the loan.
   - Non-admins get `FORBIDDEN` on every admin function.
   - A role claim in the token is ignored.
   - Responses carry no emails or owner ids.
@@ -331,7 +334,7 @@ N8N_BIN=$(npm root -g)/n8n/bin/n8n npm run test:e2e   # against a real n8n
   - The overdue ticket list contains no personal data.
   - A redemption releases only what a reminder needs and is audited.
   - Write-backs need the ticket for that loan, record once, and fail after the ticket expires.
-  - A loan returned after its tickets were issued discloses nothing.
+  - A loan returned, or reported as returned, after its tickets were issued discloses nothing.
   - Unsigned, tampered, cross-route and replayed requests get `401`.
   - Unverified emails are never stored or used, and admin bootstrap can't be pointed at one.
 

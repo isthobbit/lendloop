@@ -59,6 +59,8 @@ export default defineSchema({
     note: v.optional(v.string()),
     createdAt: v.number(),
     decidedAt: v.optional(v.number()),
+    // The borrower's claim that they gave it back. The loan stays open until the lender confirms (returnedAt).
+    returnReportedAt: v.optional(v.number()),
     returnedAt: v.optional(v.number()),
   })
     .index("by_tool", ["toolId"])

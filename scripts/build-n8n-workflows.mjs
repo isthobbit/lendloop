@@ -278,6 +278,7 @@ const templates = {
   'loan.approved':  ['Request approved', 'Good news ' + d.recipient.firstName + ': your request for the ' + d.toolName + ' (' + range + ') was approved.'],
   'loan.declined':  ['Request declined', 'Hi ' + d.recipient.firstName + ', your request for the ' + d.toolName + ' (' + range + ') was declined.'],
   'loan.cancelled': ['Request withdrawn', 'Hi ' + d.recipient.firstName + ', a request for your ' + d.toolName + ' (' + range + ') was withdrawn.'],
+  'loan.return_reported': ['Return reported', 'Hi ' + d.recipient.firstName + ', the borrower says they returned your ' + d.toolName + '. Open LendLoop to confirm you have it.'],
   'loan.returned':  ['Loan closed', 'Thanks ' + d.recipient.firstName + '! The ' + d.toolName + ' was marked as returned.'],
 };
 const [subject, text] = templates[d.type] || ['LendLoop update', 'There is an update on one of your loans.'];

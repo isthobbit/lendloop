@@ -46,8 +46,8 @@ export default function IncomingPage() {
             );
           if (r.status === "approved" && r.isActive)
             return (
-              <button className="btn small" disabled={disabled} onClick={() => run(r._id, markReturned({ loanId: r._id }))}>
-                Mark returned
+              <button className={`btn small ${r.returnReportedAt ? "primary" : ""}`} disabled={disabled} onClick={() => run(r._id, markReturned({ loanId: r._id }))}>
+                {r.returnReportedAt ? "Confirm return" : "Mark returned"}
               </button>
             );
           return null;

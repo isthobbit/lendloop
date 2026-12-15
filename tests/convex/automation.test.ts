@@ -122,6 +122,16 @@ describe("overdue reminders use claim-check tickets", () => {
     expect((await n8nCall(t, "/n8n/reminders/redeem", { tickets: [json.tickets[0].ticket] })).json.reminders).toEqual([]);
   });
 
+  test("once the borrower reports the return, reminders stop, including for tickets already issued", async () => {
+    const { t, bob, request } = await overdueLoan();
+    const { json } = await n8nCall(t, "/n8n/reminders/tickets", {});
+    expect(json.tickets).toHaveLength(1);
+    await bob.mutation(api.loans.reportReturn, { loanId: request });
+    expect((await n8nCall(t, "/n8n/reminders/redeem", { tickets: [json.tickets[0].ticket] })).json.reminders).toEqual([]);
+    vi.setSystemTime(new Date("2026-12-07T08:00:00Z"));
+    expect((await n8nCall(t, "/n8n/reminders/tickets", {})).json.tickets).toEqual([]);
+  });
+
   test("unsigned, tampered and replayed requests get a generic 401", async () => {
     const { t } = await overdueLoan();
     const unsigned = await t.fetch("/n8n/reminders/tickets", { method: "POST", body: "{}" });
